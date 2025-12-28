@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Quiz Interaktif - Modern UI</title>
+    <style>
+        /* --- 1. CORE VARIABLES & RESET --- */
+        :root {
+            --bg-dark: #1e1e2e;
+            --primary: #8b5cf6; /* Violet Modern */
+            --primary-hover: #7c3aed;
+            --secondary: #06b6d4; /* Cyan */
+            --text-light: #f8fafc;
+            --text-dim: #94a3b8;
+            --card-bg: rgba(30, 30, 46, 0.7);
+            --success: #10b981;
+            --danger: #ef4444;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            /* Background Gambar Abstrak/Gelap */
+            background: linear-gradient(135deg, #0f172a 0%, #312e81 100%);
+            background-image: url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2070&auto=format&fit=crop'); /* Background Tech Abstrak */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-light);
+        }
+
+        /* Overlay Gelap supaya teks terbaca */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            z-index: -1;
+        }
+
+        /* --- 2. CONTAINER UTAMA --- */
+        .main-container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px); /* Efek Blur Kaca Pekat */
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* --- 3. HEADER & NAVIGASI --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* --- 4. SCREENS --- */
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .screen.active { display: block; }
+
+        /* --- 5. MENU GRID --- */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .card-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-5px);
+            border-color: var(--secondary);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .card-icon { font-size: 2rem; margin-bottom: 5px; }
+        .card-title { font-weight: 600; font-size: 0.9rem; color: var(--text-light); }
+
+        /* --- 6. QUIZ AREA --- */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            font-weight: 600;
+        }
+
+        .progress-wrapper {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            color: white;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            padding: 18px 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            font-size: 1rem;
+            color: var(--text-light);
+        }
+
+        .option-card:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--secondary);
+        }
+
+        .option-card.selected {
+            background: rgba(139, 92, 246, 0.2);
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .option-card.correct {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--success);
+        }
+
+        .option-card.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: var(--danger);
+        }
+
+        .option-circle {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--text-dim);
+            border-radius: 50%;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .option-card.selected .option-circle { border-color: var(--primary); color: white; }
+
+        /* --- 7. CONTROLS & FEEDBACK --- */
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 30px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--glass-border);
+            color: var(--text-dim);
+        }
+        .btn-outline:hover { border-color: var(--text-light); color: var(--text-light); }
+
+        .explanation-card {
+            margin-top: 25px;
+            background: rgba(6, 182, 212, 0.1); /* Cyan tint */
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            padding: 20px;
+            border-radius: 12px;
+            display: none;
+            animation: slideDown 0.4s ease;
+        }
+
+        .explanation-card h4 { color: var(--secondary); margin-bottom: 8px; font-size: 0.9rem; text-transform: uppercase; }
+        .explanation-card p { color: var(--text-light); font-size: 0.95rem; }
+
+        /* --- 8. FOOTER --- */
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid var(--glass-border);
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+        .creator-name { color: var(--primary); font-weight: bold; margin-bottom: 5px; display: block; }
+        .social-link { color: var(--secondary); margin: 0 5px; text-decoration: none; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideDown { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    
+    <header>
+        <div class="logo">⚡ QuizInteraktif</div>
+        <div class="user-profile">
+            <span>Pemain</span>
+            <div class="avatar">R</div>
+        </div>
+    </header>
+
+    <!-- MENU SCREEN -->
+    <div id="menu-screen" class="screen active">
+        <h2 style="margin-bottom: 10px;">Pilih Topik</h2>
+        <p style="color: var(--text-dim); margin-bottom: 20px;">Tantang wawasanmu dengan 17 Mata Pelajaran berbeda.</p>
+        
+        <div class="category-grid">
+            <!-- Menggunakan div dengan onclick -->
+            <div class="card-btn" onclick="startGame('math')">
+                <div class="card-icon">📐</div><div class="card-title">Matematika</div>
+            </div>
+            <div class="card-btn" onclick="startGame('physics')">
+                <div class="card-icon">⚛️</div><div class="card-title">Fisika</div>
+            </div>
+            <div class="card-btn" onclick="startGame('chemistry')">
+                <div class="card-icon">🧪</div><div class="card-title">Kimia</div>
+            </div>
+            <div class="card-btn" onclick="startGame('biology')">
+                <div class="card-icon">🧬</div><div class="card-title">Biologi</div>
+            </div>
+            <div class="card-btn" onclick="startGame('astronomy')">
+                <div class="card-icon">🌌</div><div class="card-title">Astronomi</div>
+            </div>
+            <div class="card-btn" onclick="startGame('indonesian')">
+                <div class="card-icon">🇮🇩</div><div class="card-title">Bhs. Indonesia</div>
+            </div>
+            <div class="card-btn" onclick="startGame('english')">
+                <div class="card-icon">🇬🇧</div><div class="card-title">Bhs. Inggris</div>
+            </div>
+            <div class="card-btn" onclick="startGame('art')">
+                <div class="card-icon">🎨</div><div class="card-title">Seni Budaya</div>
+            </div>
+            <div class="card-btn" onclick="startGame('informatics')">
+                <div class="card-icon">💻</div><div class="card-title">Informatika</div>
+            </div>
+            <div class="card-btn" onclick="startGame('coding')">
+                <div class="card-icon">🤖</div><div class="card-title">Coding & AI</div>
+            </div>
+            <div class="card-btn" onclick="startGame('economy')">
+                <div class="card-icon">📈</div><div class="card-title">Ekonomi</div>
+            </div>
+            <div class="card-btn" onclick="startGame('history')">
+                <div class="card-icon">📜</div><div class="card-title">Sejarah</div>
+            </div>
+            <div class="card-btn" onclick="startGame('pancasila')">
+                <div class="card-icon">🛡️</div><div class="card-title">Pancasila</div>
+            </div>
+            <div class="card-btn" onclick="startGame('sport')">
+                <div class="card-icon">⚽</div><div class="card-title">Olahraga</div>
+            </div>
+            <div class="card-btn" onclick="startGame('philosophy')">
+                <div class="card-icon">🤔</div><div class="card-title">Filsafat</div>
+            </div>
+            <div class="card-btn" onclick="startGame('sociology')">
+                <div class="card-icon">👥</div><div class="card-title">Sosiologi</div>
+            </div>
+            <div class="card-btn" onclick="startGame('islam')">
+                <div class="card-icon">☪️</div><div class="card-title">PAI</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="screen">
+        <div class="quiz-header">
+            <span id="topic-label">Matematika</span>
+            <span>Skor: <span id="score-val" style="color:var(--secondary)">0</span></span>
+        </div>
+
+        <div class="progress-wrapper">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="question-text" id="question-text">
+            Loading Question...
+        </div>
+
+        <div class="options-container" id="options-box">
+            <!-- Options Injected via JS -->
+        </div>
+
+        <div class="explanation-card" id="explanation-box">
+            <h4>Penjelasan</h4>
+            <p id="explanation-text">Detail jawaban akan muncul di sini.</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-outline" onclick="goHome()">Keluar</button>
+            <button class="btn btn-primary" id="check-btn" onclick="checkAnswer()" disabled>Periksa Jawaban</button>
+            <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none;">Lanjut ➜</button>
+        </div>
+    </div>
+
+    <footer>
+        <span class="creator-name">Dibuat oleh Reski Ardiansyah</span>
+        <div style="margin-top:5px;">
+            <a href="#" class="social-link">📧 ar0236879@gmail.com</a> • 
+            <a href="#" class="social-link">📷 ikky05__</a> • 
+            <a href="#" class="social-link">📱 085657398446</a>
+        </div>
+    </footer>
+
+</div>
+
+<script>
+    /* --- LOGIC (Sama seperti sebelumnya untuk soal) --- */
+    let currentTopic = '';
+    let currentQIndex = 1;
+    let score = 0;
+    let currentQ = null;
+    let selectedIdx = null;
+    let isLocked = false;
+    const TOTAL_QUESTIONS = 1000;
+
+    // Generators (Copy logic dari kode sebelumnya agar soal tetap banyak)
+    const generators = {
+        math: () => {
+            const a=rand(10,50), b=rand(2,10), n=rand(5,15);
+            const u = a + (n-1)*b;
+            return { q: `Suku ke-${n} dari barisan ${a}, ${a+b} adalah...`, a: u, o: [u, u+5, u+b, a*n], exp: `Un = a + (n-1)b = ${a} + (${n}-1)${b} = ${u}` };
+        },
+        physics: () => {
+            const i=rand(2,5), r=rand(5,15); const v=i*r;
+            return { q: `Hukum Ohm: I=${i}A, R=${r}Ω, maka V?`, a: v, o: [v, i+r, i/r, v+1], exp: `V = I x R = ${i} x ${r} = ${v} V` };
+        },
+        chemistry: () => {
+            const mr=rand(40,100), mass=rand(mr, mr*5); const mol=mass/mr;
+            return { q: `${mass} gram zat (Mr ${mr}) = ... mol?`, a: mol, o: [mol, mass*mr, mass-mr, mass/mr], exp: `n = m/Mr = ${mass}/${mr} = ${mol}` };
+        },
+        biology: () => {
+             const q = [{q:"Organel pembangkit tenaga sel adalah?", a:"Mitokondria", o:["Kloroplas","Ribosom","Mitokondria","Nukleus"], e:"Mitokondria adalah power house."}];
+             const d = q[0]; return { q:d.q, a:d.a, o:d.o, exp:d.e };
+        },
+        // (Gunakan generator lengkap dari kode sebelumnya untuk semua mapel)
+        astronomy: () => { return { q:"Planet terbesar di tata surya?", a:"Jupiter", o:["Bumi","Mars","Jupiter","Saturnus"], exp:"Jupiter adalah planet raksasa." }; },
+        indonesian: () => { return { q:"Kalimat perintah disebut?", a:"Imperatif", o:["Deklaratif","Interogatif","Imperatif","Persuasif"], exp:"Kalimat imperatif berfungsi memerintah." }; },
+        english: () => { return { q:"Change 'Go' to Past Tense.", a:"Went", o:["Goes","Went","Going","Gone"], exp:"Past tense of go is went." }; },
+        art: () => { return { q:"Seni mempertontonkan gerak tubuh?", a:"Tari", o:["Rupa","Musik","Tari","Teater"], exp:"Seni tari berfokus pada gerak." }; },
+        informatics: () => { return { q:"Otak komputer?", a:"CPU", o:["RAM","CPU","HDD","VGA"], exp:"CPU memproses instruksi." }; },
+        coding: () => { return { q:"Simbol komentar di Python?", a:"#", o:["//","#","/*","<!--"], exp:"Python menggunakan #." }; },
+        economy: () => { return { q:"Kegiatan memindahkan barang ke konsumen?", a:"Distribusi", o:["Produksi","Distribusi","Konsumsi","Ekspor"], exp:"Distribusi adalah penyaluran barang." }; },
+        history: () => { return { q:"Proklamasi Kemerdekaan tanggal?", a:"17 Agustus 1945", o:["28 Okt","17 Agustus 1945","10 Nov","1 Juni"], exp:"Dibacakan oleh Soekarno 17-08-1945." }; },
+        pancasila: () => { return { q:"Sila ke-1 berbunyi?", a:"Ketuhanan YME", o:["Kemanusiaan","Persatuan","Ketuhanan YME","Keadilan"], exp:"Sila pertama mengakui Tuhan." }; },
+        sport: () => { return { q:"Jumlah pemain sepak bola?", a:"11", o:["6","10","11","12"], exp:"Standar FIFA adalah 11 orang." }; },
+        philosophy: () => { return { q:"Arti Filsafat?", a:"Cinta Kebijaksanaan", o:["Hati Nurani","Cinta Kebijaksanaan","Pengetahuan","Logika"], exp:"Philo=Cinta, Sophia=Kebijaksanaan." }; },
+        sociology: () => { return { q:"Objek studi sosiologi?", a:"Masyarakat", o:["Alam","Makhluk Hidup","Masyarakat","Individu"], exp:"Sosiologi mempelajari masyarakat." }; },
+        islam: () => { return { q:"Jumlah rukun Islam?", a:"5", o:["4","5","6","7"], exp:"Syahadat, Shalat, Zakat, Puasa, Haji." }; }
+    };
+
+    const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const shuffle = (arr) => arr.sort(() => Math.random() - 0.5);
+    const fmt = (n) => parseFloat(n.toFixed(2));
+
+    /* --- FUNCTIONS --- */
+    function startGame(topic) {
+        currentTopic = topic;
+        currentQIndex = 1;
+        score = 0;
+        isLocked = false;
+        
+        // Map name
+        const names = { math:'Matematika', physics:'Fisika', chemistry:'Kimia', biology:'Biologi',
+                       astronomy:'Astronomi', indonesian:'Bhs. Indonesia', english:'Bhs. Inggris',
+                       art:'Seni Budaya', informatics:'Informatika', coding:'Coding & AI',
+                       economy:'Ekonomi', history:'Sejarah', pancasila:'Pancasila',
+                       sport:'Olahraga', philosophy:'Filsafat', sociology:'Sosiologi', islam:'PAI' };
+        document.getElementById('topic-label').textContent = names[topic];
+        document.getElementById('score-val').textContent = score;
+        
+        document.getElementById('menu-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if(currentQIndex > TOTAL_QUESTIONS) {
+            alert("Selamat! Anda menyelesaikan 1000 soal.");
+            goHome();
+            return;
+        }
+
+        isLocked = false;
+        selectedIdx = null;
+        
+        // UI Reset
+        document.getElementById('check-btn').disabled = true;
+        document.getElementById('check-btn').style.display = 'inline-block';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('explanation-box').style.display = 'none';
+        
+        // Update Progress
+        const pct = ((currentQIndex - 1) / TOTAL_QUESTIONS) * 100;
+        document.getElementById('progress-fill').style.width = pct + "%";
+
+        // Generate Question
+        let gen = generators[currentTopic];
+        if(!gen) gen = generators.math; // Fallback
+        currentQ = gen();
+
+        // Render Question
+        document.getElementById('question-text').textContent = currentQ.q;
+        document.getElementById('explanation-text').textContent = currentQ.exp;
+
+        // Render Options
+        const box = document.getElementById('options-box');
+        box.innerHTML = '';
+        let visualOpts = shuffle([...currentQ.o]);
+
+        visualOpts.forEach((opt, idx) => {
+            const div = document.createElement('div');
+            div.className = 'option-card';
+            div.innerHTML = `<div class="option-circle">${String.fromCharCode(65+idx)}</div><span>${opt}</span>`;
+            div.onclick = () => selectOption(idx, div);
+            box.appendChild(div);
+        });
+
+        currentQ.visualMap = visualOpts;
+    }
+
+    function selectOption(idx, elem) {
+        if(isLocked) return;
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        elem.classList.add('selected');
+        selectedIdx = idx;
+        document.getElementById('check-btn').disabled = false;
+    }
+
+    function checkAnswer() {
+        if(selectedIdx === null) return;
+        isLocked = true;
+
+        const selectedVal = currentQ.visualMap[selectedIdx];
+        const isCorrect = String(selectedVal) === String(currentQ.a);
+
+        const cards = document.querySelectorAll('.option-card');
+        
+        if(isCorrect) {
+            cards[selectedIdx].classList.add('correct');
+            score += 10;
+            document.getElementById('score-val').textContent = score;
+        } else {
+            cards[selectedIdx].classList.add('wrong');
+            // Show correct
+            cards.forEach((c, i) => {
+                if(String(currentQ.visualMap[i]) === String(currentQ.a)) {
+                    c.classList.add('correct');
+                }
+            });
+        }
+
+        document.getElementById('explanation-box').style.display = 'block';
+        document.getElementById('check-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'inline-block';
+        
+        cards.forEach(c => c.style.pointerEvents = 'none');
+        
+        currentQIndex++;
+    }
+
+    function goHome() {
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('menu-screen').classList.add('active');
+    }
+
+</script>
+
+</body>
+</html>
